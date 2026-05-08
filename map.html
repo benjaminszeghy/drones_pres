@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Swanton Marsh</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@9.2.4/ol.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/ol@9.2.4/dist/ol.js"></script>
+  <style>
+    body,html { margin:0; padding:0; }
+    #map { height:100vh; }
+    #controls {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 1000;
+      background: white;
+      border-radius: 8px;
+      padding: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #controls button {
+      padding: 8px 14px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      cursor: pointer;
+      background: #f5f5f5;
+      font-size: 13px;
+    }
+    #controls button.active {
+      background: #2c7bb6;
+      color: white;
+      border-color: #2c7bb6;
+    }
+  </style>
+</head>
+<body>
+<div id="map"></div>
+<div id="controls">
+  <button id="btn-rgb" class="active" onclick="showLayer('rgb')">RGB</button>
+  <button id="btn-ndvi" onclick="showLayer('ndvi')">NDVI</button>
+  <button id="btn-dem" onclick="showLayer('dem')">DEM</button>
+</div>
+<script>
+  const BASE = "https://swanton-ortho.s3.us-west-2.amazonaws.com/";
+
+  // RGB layer — bands 1,2,3
+  const rgbSource = new ol.source.GeoTIFF({
+    sources: [{ url: BASE + "ortho_4_27.tif", bands: [1, 2, 3], min: 0, max: 50000, nodata: 0 }]
+  });
+  const rgbLayer = new ol.layer.WebGLTile({ source: rgbSource, visible: true });
+
+  // NDVI layer — compute from Red MS (band 5) and NIR (band 7)
+  const ndviSource = new ol.source.GeoTIFF({
+    normalize: false,
+    sources: [{ url: BASE + "ortho_4_27.tif", bands: [5, 7], nodata: 0 }]
+  });
+
+  // NDVI = (NIR - Red) / (NIR + Red), range -1 to 1
+  const ndvi = ["/", ["-", ["band", 2], ["band", 1]], ["+", ["band", 2], ["band", 1]]];
+
+  const ndviLayer = new ol.layer.WebGLTile({
+    source: ndviSource,
+    visible: false,
+    style: {
+      color: [
+        "case",
+        ["==", ["+", ["band", 1], ["band", 2]], 0], ["array", 0, 0, 0, 0],
+        [
+          "interpolate", ["linear"], ndvi,
+          -0.2, ["array", 215, 194, 158, 255],  // bare/water — tan
+           0.1, ["array", 255, 255, 153, 255],  // sparse — yellow
+           0.3, ["array", 145, 207, 96,  255],  // moderate — light green
+           0.6, ["array", 26,  150, 65,  255],  // dense — dark green
+           1.0, ["array", 0,   100, 0,   255]   // very dense — forest green
+        ]
+      ]
+    }
+  });
+
+  // DEM layer
+  const demSource = new ol.source.GeoTIFF({
+    sources: [{ url: BASE + "dem_4_27.tif", min: -40, max: 10, nodata: -9999 }]
+  });
+  const demLayer = new ol.layer.WebGLTile({ source: demSource, visible: false });
+
+  const map = new ol.Map({
+    target: "map",
+    layers: [
+      new ol.layer.Tile({ source: new ol.source.OSM() }),
+      rgbLayer,
+      ndviLayer,
+      demLayer
+    ],
+    view: new ol.View({
+      center: ol.proj.fromLonLat([-122.2286, 37.0416]),
+      zoom: 15
+    })
+  });
+
+  function showLayer(name) {
+    rgbLayer.setVisible(name === "rgb");
+    ndviLayer.setVisible(name === "ndvi");
+    demLayer.setVisible(name === "dem");
+
+    document.querySelectorAll("#controls button").forEach(b => b.classList.remove("active"));
+    document.getElementById("btn-" + name).classList.add("active");
+  }
+</script>
+</body>
+</html>

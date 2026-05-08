@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Testing Efficacy of Vegetation Classification using Drone Imagery</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reset.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/theme/white.min.css">
+
+  <style>
+    :root {
+      --accent: #1a5276;
+      --accent-light: #d6eaf8;
+      --text: #1a1a1a;
+      --muted: #555;
+    }
+
+    .reveal {
+      font-family: 'Segoe UI', Calibri, Arial, sans-serif;
+      font-size: 28px;
+      color: var(--text);
+    }
+
+    .reveal h1, .reveal h2, .reveal h3 {
+      font-family: 'Segoe UI', Calibri, Arial, sans-serif;
+      color: var(--accent);
+      text-transform: none;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .reveal h1 { font-size: 1.6em; line-height: 1.2; }
+    .reveal h2 { font-size: 1.2em; margin-bottom: 0.4em; border-bottom: 2px solid var(--accent-light); padding-bottom: 0.2em; }
+    .reveal h3 { font-size: 1em; color: var(--muted); }
+
+    .reveal .slides section {
+      text-align: left;
+      padding: 0 20px;
+    }
+
+    /* Title slide */
+    .title-slide {
+      text-align: center !important;
+      background: linear-gradient(135deg, #1a5276 0%, #2980b9 100%);
+      color: white !important;
+      height: 100%;
+      display: flex !important;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 40px !important;
+    }
+    .title-slide h1 { color: white !important; font-size: 1.5em; margin-bottom: 0.5em; }
+    .title-slide .authors { color: rgba(255,255,255,0.85); font-size: 0.65em; margin-top: 0.5em; }
+
+    /* Section divider slides */
+    .section-slide {
+      background: var(--accent) !important;
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+    }
+    .section-slide h2 { color: white !important; font-size: 1.8em; border: none !important; }
+
+    /* Two-column layout */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .two-col-wide {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* Bullet text */
+    .reveal ul {
+      margin: 0;
+      padding-left: 1.2em;
+    }
+    .reveal ul li {
+      margin-bottom: 0.35em;
+      font-size: 0.72em;
+      line-height: 1.4;
+    }
+    .reveal p { font-size: 0.72em; margin: 0 0 0.4em; line-height: 1.4; }
+
+    /* Table */
+    .reveal table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.62em;
+      margin-top: 0.5em;
+    }
+    .reveal table th {
+      background: var(--accent);
+      color: white;
+      padding: 8px 12px;
+      text-align: center;
+    }
+    .reveal table td {
+      padding: 7px 12px;
+      border-bottom: 1px solid #ddd;
+      text-align: center;
+    }
+    .reveal table tr:nth-child(even) td { background: var(--accent-light); }
+
+    /* Images */
+    .slide-img {
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      display: block;
+    }
+    .slide-img-sm {
+      max-height: 200px;
+      width: auto;
+      border-radius: 4px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* Band image row */
+    .band-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      justify-content: center;
+      margin-top: 8px;
+    }
+    .band-item {
+      text-align: center;
+      flex: 1;
+    }
+    .band-item img {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 4px;
+    }
+    .band-label {
+      font-size: 0.5em;
+      color: var(--muted);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    /* Flowchart */
+    .flowchart {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      font-size: 0.55em;
+    }
+    .fc-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 3px 0;
+    }
+    .fc-box {
+      background: var(--accent-light);
+      border: 1.5px solid var(--accent);
+      border-radius: 4px;
+      padding: 5px 10px;
+      text-align: center;
+      min-width: 90px;
+      font-weight: 600;
+      color: var(--accent);
+      font-size: 0.95em;
+    }
+    .fc-box.green {
+      background: #d5f5e3;
+      border-color: #1e8449;
+      color: #1e8449;
+    }
+    .fc-box.orange {
+      background: #fdebd0;
+      border-color: #ca6f1e;
+      color: #ca6f1e;
+    }
+    .fc-arrow {
+      font-size: 1.1em;
+      color: var(--muted);
+    }
+    .fc-split {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Image grid */
+    .img-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .img-grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .img-grid-5 img {
+      width: 100%;
+      height: 130px;
+      object-fit: cover;
+      border-radius: 3px;
+    }
+
+    .label-sm { font-size: 0.55em; color: var(--muted); display: block; margin-top: 3px; }
+
+    /* Full-image slide */
+    .full-img-slide {
+      padding: 0 !important;
+    }
+    .full-img-slide img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* numbered list */
+    .reveal ol {
+      padding-left: 1.4em;
+      margin: 0;
+    }
+    .reveal ol li {
+      margin-bottom: 0.4em;
+      font-size: 0.72em;
+      line-height: 1.4;
+    }
+
+    .kv-list p strong {
+      color: var(--accent);
+    }
+
+    .img-caption {
+      text-align: center;
+      font-size: 0.55em;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .map-embed {
+      width: 100%;
+      height: 520px;
+      border: 0;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .reveal .slides section.present {
+      height: 700px;
+    }
+  </style>
+</head>
+<body>
+<div class="reveal">
+  <div class="slides">
+
+    <!-- SLIDE 1: Title -->
+    <section class="title-slide">
+      <h1>Testing Efficacy of Vegetation Classification using Drone Imagery in Swanton Pacific Ranch</h1>
+      <p class="authors">Edward Fuller &nbsp;·&nbsp; Benjamin Szeghy &nbsp;·&nbsp; Xiruo Zhao</p>
+    </section>
+
+    <!-- SLIDE 2: Background -->
+    <section>
+      <h2>Background</h2>
+      <p><strong>Why mapping wetland vegetation with drones?</strong></p>
+      <ul>
+        <li>Remote sensing offers practical ways to monitor vegetation distributions in areas that are difficult to access on foot, including wetlands. (Norris et al., 2024)</li>
+        <li>Drone imaging has shown potential as an alternative method of surveying wetland environments (Deshambo et al. 2022).</li>
+      </ul>
+      <br>
+      <table>
+        <thead>
+          <tr><th>Traditional Field Surveys</th><th>Drone-Based Remote Sensing</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Time-consuming</td><td>High-resolution imagery</td></tr>
+          <tr><td>Expensive</td><td>No extra cost</td></tr>
+          <tr><td>May disturb fragile habitats</td><td>Less physical disturbance</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SLIDE 3: Introduction -->
+    <section>
+      <h2>Introduction</h2>
+      <div class="two-col-wide">
+        <div>
+          <p><strong>Research Question:</strong> How accurate are remote sensing machine learning methods at mapping flora species for the purpose of identifying invasive vegetation cover, compared to human field classification?</p>
+          <p><strong>Method:</strong> Drone Imagery + Machine Learning</p>
+          <p><strong>Hypothesis:</strong> Remote sensing machine learning methods are sufficiently accurate as an alternative to field-based vegetation classification. To verify this, we would need confusion matrix results that yield an accuracy greater than 85%.</p>
+        </div>
+        <div>
+          <img class="slide-img" src="images/img_d03ebd36.jpg" alt="Introduction image">
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: Location -->
+    <section>
+      <h2>Location</h2>
+      <div class="two-col-wide">
+        <div>
+          <ul>
+            <li>Swanton Pacific Ranch, a 3,200 acre ranch, located near Santa Cruz CA is managed as a living laboratory by Cal Poly (White et al., 2025).</li>
+            <li>SPR is home to redwood forests, grasslands, riparian ecosystems and coastal wetlands (Swanton Pac. Ranch, n.d.).</li>
+            <li>Close to sea-level, coastal wetlands are vulnerable to anthropogenic and climate impacts (Windle et al., 2023).</li>
+          </ul>
+        </div>
+        <div>
+          <img class="slide-img" src="images/img_58531823.jpg" alt="Location map">
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: Overall Workflow -->
+    <section>
+      <h2>Overall Workflow</h2>
+      <div class="two-col">
+        <div>
+          <ul>
+            <li>Gather drone imagery</li>
+            <li>Gather ground truthing data for vegetation classes</li>
+            <li>Classify drone imagery using Random Forest with ground truth data</li>
+          </ul>
+        </div>
+        <div>
+          <img class="slide-img" src="images/img_2a5f9149.jpg" alt="Workflow image 1" style="margin-bottom:8px;">
+          <img class="slide-img" src="images/img_23f9eff8.jpg" alt="Workflow image 2">
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: Section - Data Collection -->
+    <section class="section-slide">
+      <h2>Data Collection</h2>
+    </section>
+
+    <!-- SLIDE 7: Drone Specifications -->
+    <section>
+      <h2>Drone Specifications</h2>
+      <div class="two-col">
+        <div>
+          <ul>
+            <li>DJI Mavic 3M w/ DJI RC 2</li>
+            <li>Captures RGB and multispectral imagery (Red, Green, NIR and Red-Edge)</li>
+            <li>Equipped with RTK (Real-Time Kinematic)</li>
+            <li><strong>Flight parameters:</strong>
+              <ul>
+                <li>Resolution: 2 cm / pixel</li>
+                <li>Altitude: 43 m</li>
+                <li>Speed: 1.4 m / sec</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+        <div>
+          <img class="slide-img" src="images/img_424b6284.png" alt="DJI Mavic 3M" style="margin-bottom:10px;">
+          <img class="slide-img" src="images/img_e6beebe1.png" alt="Drone spec diagram">
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: Flight Process -->
+    <section>
+      <h2>Flight Process</h2>
+      <div class="two-col">
+        <div>
+          <ol>
+            <li>Set up GCPs</li>
+            <li>Draw an area on the map you want to survey, specify resolution (also affects speed, altitude)</li>
+            <li>Start the drone and take an image of the calibration target</li>
+            <li>Initiate the flight path</li>
+          </ol>
+        </div>
+        <div>
+          <div class="img-grid-2" style="margin-bottom:8px;">
+            <img class="slide-img" src="images/img_4b4d82a1.jpg" alt="Flight process 1">
+            <img class="slide-img" src="images/img_de57263f.png" alt="Flight process 2">
+          </div>
+          <img class="slide-img" src="images/img_a1a6bc0f.jpg" alt="Flight process 3">
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: Imagery Details (7 Bands) -->
+    <section>
+      <h2>Imagery Details (7 Bands)</h2>
+      <div style="display:flex; gap:12px; margin-top:10px;">
+        <div style="flex:1.2;">
+          <img class="slide-img" src="images/img_490003cd.jpg" alt="Full imagery overview">
+        </div>
+        <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+          <div class="band-row">
+            <div class="band-item">
+              <img src="images/img_b4e1109d.png" alt="Green band">
+              <div class="band-label">Green</div>
+            </div>
+            <div class="band-item">
+              <img src="images/img_9fb42a71.png" alt="RE band">
+              <div class="band-label">RE</div>
+            </div>
+            <div class="band-item">
+              <img src="images/img_b19e7a5c.png" alt="Red band">
+              <div class="band-label">Red</div>
+            </div>
+            <div class="band-item">
+              <img src="images/img_7cbfbbde.png" alt="NIR band">
+              <div class="band-label">NIR</div>
+            </div>
+          </div>
+          <p style="font-size:0.55em; color:var(--muted); margin-top:4px; text-align:center;">RGB composite also captured (7 bands total)</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: Orthomosaic -->
+    <section>
+      <h2>Orthomosaic (2 cm / pixel resolution)</h2>
+      <iframe class="map-embed" src="map.html" title="Orthomosaic map (RGB layer)"></iframe>
+    </section>
+
+    <!-- SLIDE 11: Study Site -->
+    <section>
+      <h2>Study Site</h2>
+      <div class="img-grid-2" style="margin-top:10px;">
+        <img class="slide-img" src="images/img_5c7bbcd5.png" alt="Study site 1">
+        <img class="slide-img" src="images/img_91573b9c.png" alt="Study site 2">
+      </div>
+    </section>
+
+    <!-- SLIDE 12: Total Station Method -->
+    <section>
+      <h2>Total Station Method</h2>
+      <div class="two-col">
+        <div>
+          <ul>
+            <li>Set up total station</li>
+            <li>Use trimble to get coordinates for total station and backshot</li>
+            <li>Have backshot 10 m southeast, for calibrations (every 5 measurements)</li>
+            <li>Use pole with lens attached to get points in our study area</li>
+            <li>At each point, capture vegetation cover data</li>
+          </ul>
+        </div>
+        <div>
+          <img class="slide-img" src="images/img_81d28275.png" alt="Total station diagram">
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 13: Total Station -->
+    <section>
+      <h2>Total Station</h2>
+      <div class="img-grid-2" style="margin-top:12px;">
+        <img class="slide-img" src="images/img_31cc3021.jpg" alt="Total station photo 1">
+        <img class="slide-img" src="images/img_272a6d4f.jpg" alt="Total station photo 2">
+      </div>
+    </section>
+
+    <!-- SLIDE 14: (image-only) -->
+    <section>
+      <div class="img-grid-2" style="margin-top:20px;">
+        <img class="slide-img" src="images/img_9b647b07.jpg" alt="Field photo 1">
+        <img class="slide-img" src="images/img_edd9bba1.jpg" alt="Field photo 2">
+      </div>
+    </section>
+
+    <!-- SLIDE 15: Sampling Points -->
+    <section>
+      <h2>Sampling Points</h2>
+      <div style="margin-top:10px;">
+        <img class="slide-img" src="images/img_825d88d2.png" alt="Sampling points map" style="max-height:480px; margin:0 auto; display:block;">
+      </div>
+    </section>
+
+    <!-- SLIDE 16: Section - Data Analysis -->
+    <section class="section-slide">
+      <h2>Data Analysis</h2>
+    </section>
+
+    <!-- SLIDE 17: Process Flow Chart -->
+    <section>
+      <h2>Process Flow Chart</h2>
+      <div class="flowchart" style="margin-top:6px;">
+        <div class="fc-row">
+          <div class="fc-box">Training Points</div>
+          <div class="fc-arrow">→</div>
+          <div class="fc-box" style="min-width:150px;">Multispectral Ortho Mosaic</div>
+        </div>
+        <div class="fc-row" style="margin-left:120px;">
+          <div class="fc-arrow">↓</div>
+        </div>
+        <div class="fc-row">
+          <div style="display:flex; flex-direction:column; gap:4px; align-items:center;">
+            <div class="fc-box" style="min-width:50px;">Manual Correction</div>
+            <div class="fc-arrow">↓</div>
+            <div class="fc-box" style="min-width:50px;">Add Water</div>
+          </div>
+          <div class="fc-arrow">←</div>
+          <div style="display:flex; flex-direction:column; gap:4px; align-items:center;">
+            <div class="fc-split">
+              <div class="fc-box" style="min-width:40px;">RGB</div>
+              <div class="fc-box" style="min-width:40px;">R</div>
+              <div class="fc-box" style="min-width:40px;">G</div>
+              <div class="fc-box" style="min-width:40px;">NIR</div>
+              <div class="fc-box" style="min-width:40px;">DEM</div>
+            </div>
+            <div class="fc-arrow">↓</div>
+            <div class="fc-split">
+              <div class="fc-box orange">GLCM</div>
+              <div class="fc-box orange">NDVI</div>
+            </div>
+          </div>
+        </div>
+        <div class="fc-row">
+          <div class="fc-arrow" style="margin-left:60px;">↓</div>
+          <div class="fc-arrow" style="margin-left:90px;">↓</div>
+        </div>
+        <div class="fc-row">
+          <div class="fc-box green" style="min-width:130px;">Revised Training set</div>
+        </div>
+        <div class="fc-row">
+          <div class="fc-arrow">↓</div>
+          <div style="display:flex; flex-direction:column; align-items:center; margin-left:10px;">
+            <div class="fc-box">Buffer points &amp; average within</div>
+            <div class="fc-arrow">↓</div>
+            <div class="fc-box">Create training vectors</div>
+          </div>
+        </div>
+        <div class="fc-row">
+          <div class="fc-arrow">↓</div>
+        </div>
+        <div class="fc-row">
+          <div class="fc-box green">Train Random Forest Model</div>
+          <div class="fc-arrow">→</div>
+          <div class="fc-box green">Classify raster</div>
+          <div class="fc-arrow">→</div>
+          <div class="fc-box green">Classification Raster</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 18: Raster Classification -->
+    <section>
+      <h2>How does Raster Classification Work</h2>
+      <div class="two-col-wide">
+        <div>
+          <ul>
+            <li>Uses the spectral data (bands) along with factors such as proximity, shape and texture to assign pixels to classes</li>
+            <li><strong>Supervised classification:</strong> Based on training data gathered in the field, select training samples (pixels) which are assigned to a class (e.g. water, bare soil, typha)</li>
+            <li>Pixel based vs object based (segmentation)</li>
+            <li>Classification techniques: maximum likelihood, support vector machine, random trees</li>
+          </ul>
+        </div>
+        <div>
+          <img class="slide-img" src="images/img_a18c3c8b.png" alt="Raster classification example">
+          <div class="img-caption">Segmented &nbsp;|&nbsp; Iso Cluster Unsupervised</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 19: Structure From Motion -->
+    <section>
+      <h2>Structure From Motion</h2>
+      <div class="two-col">
+        <div>
+          <ul>
+            <li>Structure From Motion (SFM) is a technique to infer 3-dimensional structure from a large collection of 2-dimensional images</li>
+            <li>In SPR, we took over 1000 individual high resolution images with the multi-spectral drone.</li>
+            <li>The SFM algorithm aligns the images, and uses parallax differences to infer the depth of objects</li>
+          </ul>
+        </div>
+        <div>
+          <img class="slide-img" src="images/img_ca508220.png" alt="SFM diagram">
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 20: NDVI -->
+    <section>
+      <h2>NDVI</h2>
+      <div class="two-col">
+        <div>
+          <ul>
+            <li>Normalized Difference Vegetation Index</li>
+            <li><strong>NDVI = (NIR − Red) / (NIR + Red)</strong></li>
+            <li>Range: −1 to 1</li>
+            <li>Healthy plants absorb red light and reflect a lot of NIR</li>
+            <li>Stressed or dead plants reflect lots of red and not very much NIR</li>
+          </ul>
+        </div>
+        <div>
+          <img class="slide-img" src="images/img_01106cbb.png" alt="NDVI visualization">
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 21: GLCM -->
+    <section>
+      <h2>GLCM</h2>
+      <ul>
+        <li>Gray Level Co-Occurrence Matrix</li>
+        <li>Analyzes the texture of a single band, and returns a raster that describes a specific aspect of the texture</li>
+      </ul>
+    </section>
+
+    <!-- SLIDE 22: Random Forest -->
+    <section>
+      <h2>Random Forest</h2>
+      <div class="two-col">
+        <div>
+          <ul>
+            <li>An ensemble method that tests many decision trees and combines their results to get high accuracy classification</li>
+            <li>Uses bootstrapping to create multiple subsets of the training data</li>
+            <li>Each decision tree chooses its own class for a pixel and whichever class was chosen the most is selected</li>
+          </ul>
+        </div>
+        <div>
+          <img class="slide-img" src="images/img_342ae715.png" alt="Random forest diagram">
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 23: Stratified k-fold -->
+    <section>
+      <h2>Stratified k-fold</h2>
+      <ul>
+        <li>Normally, when using supervised machine learning algorithms, you separate your ground-truthed sample points into "training" and "Validation" data.</li>
+        <li>This is less ideal when you have a smaller total number of training points</li>
+        <li>K-fold is a technique where you repeatedly train your model, rotating the training and test data each time, and summarizing the total tested error.</li>
+      </ul>
+    </section>
+
+    <!-- SLIDE 24: Results -->
+    <section>
+      <h2>Results</h2>
+      <div class="two-col">
+        <div>
+          <ul>
+            <li>The resulting accuracy was very low (~34%)</li>
+            <li>This is primarily due to having too few data points per class</li>
+            <li><strong>Two options:</strong>
+              <ul>
+                <li>Accept that we've failed to support our hypothesis</li>
+                <li>Modify data analysis methods to be less rigorous, but more likely to return a favourable result
+                  <ul>
+                    <li>Aggregate classes</li>
+                    <li>Manually add more points</li>
+                  </ul>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+        <div>
+          <img class="slide-img" src="images/img_ca4746e9.png" alt="Results visualization">
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true,
+    slideNumber: true,
+    width: 1280,
+    height: 720,
+    margin: 0.06,
+    controls: true,
+    progress: true,
+    center: false,
+    transition: 'slide',
+    backgroundTransition: 'fade'
+  });
+</script>
+</body>
+</html>
